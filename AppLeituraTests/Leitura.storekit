@@ -1,0 +1,76 @@
+{
+  "identifier": "61c2969a-63ce-4e70-a37e-df634b695dec",
+  "nonRenewingSubscriptions": [],
+  "products": [],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "pt_BR",
+    "_storefront": "BRA",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [
+    {
+      "id": "12345678",
+      "localizations": [],
+      "name": "Leitura Plus",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "9.90",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "12233456",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Estatísticas avançadas e leitura sem anúncios",
+              "displayName": "Leitura Plus Mensal",
+              "locale": "pt_BR"
+            },
+            {
+              "locale": "en_US",
+              "description": "Reading statistics and no ads",
+              "displayName": "Leitura Plus monthly"
+            }
+          ],
+          "productID": "leitura.plus.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Mensal",
+          "subscriptionGroupID": "12345678",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "79.90",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "12233457",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Estatísticas avançadas e leitura sem anúncios",
+              "displayName": "Leitura Plus Anual",
+              "locale": "pt_BR"
+            },
+            {
+              "locale": "en_US",
+              "description": "Reading statistics and no ads",
+              "displayName": "Leitura Plus yearly"
+            }
+          ],
+          "productID": "leitura.plus.yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Anual",
+          "subscriptionGroupID": "12345678",
+          "type": "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}
