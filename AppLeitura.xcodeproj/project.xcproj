@@ -10,18 +10,59 @@
       "Base",
     ],
   },
+  "packages": [
+    {
+      "kind": "remote",
+      "repository": "https://github.com/googleads/swift-package-manager-google-mobile-ads.git",
+      "version": {
+        "version": "13.13.0",
+      },
+    }, {
+      "kind": "remote",
+      "repository": "https://github.com/readium/swift-toolkit.git",
+      "version": {
+        "version": "3.11.1",
+      },
+    },
+  ],
   "files": [
+    { "kind": "folder", "path": "AppLeituraTests", "target-membership": [ "AppLeituraTests" ] },
     { "kind": "folder", "path": "AppLeitura", "target-membership": [ "AppLeitura" ] },
     {
       "kind": "group",
       "name": "Products",
       "children": [
+        { "path": "<PRODUCTS>/AppLeituraTests.xctest", "id": "000000000000000000000121", "type": "wrapper.cfbundle", "index": false },
         { "path": "<PRODUCTS>/AppLeitura.app", "id": "000000000000000000000120", "type": "wrapper.application", "index": false },
       ],
     },
   ],
   "targets": [
     {
+      "name": "AppLeituraTests",
+      "id": "000000000000000100000001",
+      "product": "Products/AppLeituraTests.xctest",
+      "product-type": "bundle.unit-test",
+      "dependencies": [
+        "AppLeitura",
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "BUNDLE_LOADER": "$(TEST_HOST)",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "PRODUCT_BUNDLE_IDENTIFIER": "dev.local.AppLeituraTests",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "SDKROOT": "iphoneos",
+        "SUPPORTED_PLATFORMS": "iphoneos iphonesimulator",
+        "SWIFT_VERSION": "5.0",
+        "TARGETED_DEVICE_FAMILY": "1,2",
+        "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/AppLeitura.app/AppLeitura",
+      },
+    }, {
       "name": "AppLeitura",
       "id": "000000000000000100000000",
       "product": "Products/AppLeitura.app",
@@ -31,7 +72,24 @@
         "frameworks",
         "resources",
       ],
+      "package-product-members": [
+        {
+          "product-name": "GoogleMobileAds",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "ReadiumNavigator",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "ReadiumShared",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "ReadiumStreamer",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
       "build-settings": {
+        "ADMOB_APP_ID": "ca-app-pub-3940256099942544~1458002511",
+        "ADMOB_BANNER_ID": "ca-app-pub-3940256099942544/2934735716",
         "CODE_SIGN_STYLE": "Automatic",
         "CURRENT_PROJECT_VERSION": "1",
         "DEVELOPMENT_TEAM": "K8MBL4UC88",
@@ -39,6 +97,7 @@
         "ENABLE_PREVIEWS": "YES",
         "ENABLE_USER_SELECTED_FILES": "readonly",
         "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "Configuration/Info.plist",
         "INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]": "YES",
         "INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]": "YES",
         "INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]": "YES",
@@ -57,13 +116,13 @@
         "REGISTER_APP_GROUPS": "YES",
         "SDKROOT": "auto",
         "STRING_CATALOG_GENERATE_SYMBOLS": "YES",
-        "SUPPORTED_PLATFORMS": "iphoneos iphonesimulator macosx xros xrsimulator",
+        "SUPPORTED_PLATFORMS": "iphoneos iphonesimulator",
         "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
         "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
         "SWIFT_EMIT_LOC_STRINGS": "YES",
         "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
         "SWIFT_VERSION": "5.0",
-        "TARGETED_DEVICE_FAMILY": "1,2,7",
+        "TARGETED_DEVICE_FAMILY": "1,2",
       },
     },
   ],
@@ -121,7 +180,7 @@
     "GCC_WARN_UNINITIALIZED_AUTOS": "YES_AGGRESSIVE",
     "GCC_WARN_UNUSED_FUNCTION": "YES",
     "GCC_WARN_UNUSED_VARIABLE": "YES",
-    "IPHONEOS_DEPLOYMENT_TARGET": "27.2",
+    "IPHONEOS_DEPLOYMENT_TARGET": "17.0",
     "LOCALIZATION_PREFERS_STRING_CATALOGS": "YES",
     "MACOSX_DEPLOYMENT_TARGET": "27.0.1",
     "MTL_ENABLE_DEBUG_INFO[config=Debug]": "INCLUDE_SOURCE",
