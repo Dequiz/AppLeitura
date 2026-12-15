@@ -9,15 +9,15 @@ extension Volume {
 }
 
 /// Um arquivo por edição. Os UUIDs locais dos livros podem diferir entre aparelhos.
-struct ReadingSnapshot: Codable {
-    struct Mark: Codable {
+struct ReadingSnapshot: Codable, Hashable {
+    struct Mark: Codable, Hashable {
         var id: UUID
         var date, modified: Date
         var location, chapter: String
         var quote: String?
         var color, note: String
     }
-    struct Session: Codable {
+    struct Session: Codable, Hashable {
         var id: UUID
         var start: Date
         var seconds, initial, finalProgress: Double
@@ -31,26 +31,41 @@ struct ReadingSnapshot: Codable {
     var deleted: [UUID: Date]
     var sessions: [Session]
 
+    func validate() throws {
+        if let locator { _ = try Locator(jsonString: locator) }
+        for mark in marks { _ = try Locator(jsonString: mark.location) }
+        guard sessions.allSatisfy({ $0.seconds >= 0 && $0.seconds <= 100_000 }) else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+    }
+
+    mutating func normalize() {
+        marks.sort { $0.id.uuidString < $1.id.uuidString }
+        sessions.sort { $0.id.uuidString < $1.id.uuidString }
+    }
+
     mutating func merge(_ other: Self) throws {
+        try other.validate()
         if let json = other.locator {
-            _ = try Locator(jsonString: json)
             if locator == nil || other.positionChanged > positionChanged {
                 locator = json
                 finished = other.finished
                 positionChanged = other.positionChanged
             }
         }
-        if other.statusChanged > statusChanged {
+        // Older wishlists had no timestamp. A newly downloaded row starts as unread.
+        if other.statusChanged > statusChanged ||
+            (statusChanged == .distantPast && status == Shelf.unread.status) {
             statusChanged = other.statusChanged
             status = other.status
         }
         deleted.merge(other.deleted, uniquingKeysWith: max)
-        for mark in other.marks { _ = try Locator(jsonString: mark.location) }
         let combined = Dictionary((marks + other.marks).map { ($0.id, $0) },
                                   uniquingKeysWith: { $0.modified > $1.modified ? $0 : $1 })
         marks = combined.values.filter { deleted[$0.id] == nil }
         sessions = Array(Dictionary((sessions + other.sessions).map { ($0.id, $0) },
                                     uniquingKeysWith: { $0.seconds > $1.seconds ? $0 : $1 }).values)
+        normalize()
     }
 }
 
@@ -66,11 +81,13 @@ extension LibraryStore {
             return ReadingSnapshot.Session(id: id, start: period.start, seconds: period.seconds,
                                             initial: period.initial, finalProgress: period.finalProgress)
         }
-        try save()
-        return try ReadingSnapshot(locator: row.locator, finished: row.reachedEnd ?? false,
+        try save(notify: false)
+        var snapshot = try ReadingSnapshot(locator: row.locator, finished: row.reachedEnd ?? false,
             positionChanged: row.positionChanged ?? row.opened ?? .distantPast,
             status: row.status, statusChanged: row.statusChanged ?? row.opened ?? .distantPast,
             marks: marks, deleted: row.deletions(), sessions: sessions)
+        snapshot.normalize()
+        return snapshot
     }
 
     func apply(_ remote: ReadingSnapshot, to row: Volume) throws {
@@ -106,7 +123,7 @@ extension LibraryStore {
             session.seconds = item.seconds
             session.finalProgress = item.finalProgress
         }
-        try save()
+        try save(notify: false)
         try reload()
     }
 }

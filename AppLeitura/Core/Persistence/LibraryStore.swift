@@ -13,7 +13,41 @@ typealias ReadingPeriod = LibraryV2.ReadingPeriod
     private(set) var passages: [Passage] = []
     private(set) var periods: [ReadingPeriod] = []
     var books: [Book] { volumes.map(\.book) }
-    var activeReaders: Set<UUID> = []
+    private let defaults: UserDefaults
+    private(set) var profile: ReaderProfile
+
+    func editProfile(_ update: (inout ReaderProfile) -> Void) {
+        var next = profile
+        update(&next)
+        if next.photo != profile.photo { next.photoChanged = .now }
+        if next.name != profile.name || next.goal != profile.goal { next.changed = .now }
+        if next.clubCode != profile.clubCode || next.membership != profile.membership { next.clubChanged = .now }
+        guard next != profile else { return }
+        applyProfile(next)
+        revision &+= 1
+    }
+
+    func applyProfile(_ remote: ReaderProfile) {
+        let next = profile.merging(remote)
+        guard profile != next, let data = try? JSONEncoder().encode(next) else { return }
+        defaults.set(data, forKey: "reader.profile")
+        defaults.set(next.goal, forKey: "goalMinutes")
+        profile = next
+    }
+
+    private(set) var revision = 0
+    var importing = false
+    var activeReaders: Set<UUID> = [] {
+        didSet { if !oldValue.isSubset(of: activeReaders) { revision &+= 1 } }
+    }
+
+    func excluded(_ digest: String) -> Bool {
+        defaults.bool(forKey: "library.removed." + digest)
+    }
+
+    func allowDownload(_ digest: String) {
+        defaults.removeObject(forKey: "library.removed." + digest)
+    }
 
     static func container(memory: Bool = false, url: URL? = nil) throws -> ModelContainer {
         let schema = Schema(versionedSchema: LibraryV2.self)
@@ -23,6 +57,8 @@ typealias ReadingPeriod = LibraryV2.ReadingPeriod
     }
 
     init(container: ModelContainer, defaults: UserDefaults = .standard) throws {
+        self.defaults = defaults
+        self.profile = ReaderProfile.load(defaults)
         context = ModelContext(container)
         context.autosaveEnabled = false
         try migrate(defaults)
@@ -74,8 +110,12 @@ typealias ReadingPeriod = LibraryV2.ReadingPeriod
         try context.save()
     }
 
-    func save() throws {
-        do { try context.save() }
+    func save(notify: Bool = true) throws {
+        guard context.hasChanges else { return }
+        do {
+            try context.save()
+            if notify { revision &+= 1 }
+        }
         catch { context.rollback(); throw error }
     }
 
@@ -91,11 +131,13 @@ typealias ReadingPeriod = LibraryV2.ReadingPeriod
                 if row.authors != book.authors { row.authors = book.authors }
             } else {
                 let row = Volume(book)
+                row.status = Shelf.unread.status
                 context.insert(row)
                 newRows.append(row)
             }
         }
         try save()
+        for row in newRows { if let digest = row.digest { allowDownload(digest) } }
         volumes.insert(contentsOf: newRows, at: 0)
     }
 
@@ -128,6 +170,7 @@ typealias ReadingPeriod = LibraryV2.ReadingPeriod
         guard !activeReaders.contains(id) else { throw LibraryError.changedIndex }
         row.pendingRemoval = true
         try save()
+        if let digest = row.digest { defaults.set(true, forKey: "library.removed." + digest) }
         try await BookFiles().removeLocalFiles(book: row.book.file, id: id)
         for mark in passages where mark.bookID == id { context.delete(mark) }
         for period in periods where period.bookID == id { context.delete(period) }
