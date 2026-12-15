@@ -1,0 +1,30 @@
+:root{--paper:#faf7ef;--ink:#143638;--link:#086358;--muted:#496664;--line:#ccd9d1;--card:#fffef9;color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:1.065rem/1.7 system-ui,sans-serif}
+header,main,footer{width:min(94%,64rem);margin:auto;padding:1.5rem 1rem}
+header,nav,footer,.brand{display:flex;align-items:center;gap:1.3rem;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.7rem;color:var(--ink);font:bold 1.4rem Georgia,serif;text-decoration:none}
+img{border-radius:23%}
+nav,footer,.date{font-size:.93rem;color:var(--muted)}
+a{color:var(--link);text-underline-offset:.23em;overflow-wrap:anywhere}
+nav a{text-decoration:none}
+a:hover,nav a[aria-current]{text-decoration:underline;text-decoration-thickness:2px}
+a:focus-visible{outline:3px solid #d76842;outline-offset:5px}
+main{padding-block:clamp(2.8rem,7vw,6rem)}
+h1,h2{font-family:Georgia,serif;line-height:1.12;text-wrap:balance}
+h1{font-size:clamp(2.45rem,6vw,4.7rem);letter-spacing:-.042em;margin:.2em 0 .35em}
+h2{font-size:1.68rem;letter-spacing:-.02em;margin:2em 0 .55em}
+.kicker{font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--link);font-size:.78rem}
+.kicker:before{content:"";display:inline-block;background:#ff936b;width:.8em;height:.8em;border-radius:50%;margin-right:.6em}
+.lead{font-size:1.23rem;max-width:42rem;color:var(--muted)}
+article{max-width:45rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:1.25rem;margin-top:2.7rem}
+.cards a,aside{display:block;background:var(--card);border:1px solid var(--line);padding:1.6rem;border-radius:1.25rem;text-decoration:none}
+.cards a:hover{border-color:var(--link)}
+.cards strong{display:block;font:bold 1.55rem Georgia,serif;margin-bottom:.65rem}
+aside{margin-top:3rem}
+footer{border-top:1px solid var(--line);padding-bottom:3rem}
+@media(prefers-color-scheme:dark){:root{--paper:#0b2226;--ink:#fff4dc;--muted:#bfd2ce;--link:#83ddc5;--line:#345357;--card:#123135}}
+@media print{header,footer{display:none}main{padding:0}h2{break-after:avoid}aside{break-inside:avoid}}
