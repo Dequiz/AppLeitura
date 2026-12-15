@@ -45,6 +45,32 @@ import StoreKit
         XCTAssertLessThan(row.progress, 1)
     }
 
+    func testPlusSimulatedSubscriptions() async throws {
+        let session = try SKTestSession(configurationFileNamed: "Leitura")
+        session.disableDialogs = true
+        session.clearTransactions()
+        defer { session.clearTransactions() }
+        let membership = Membership()
+        for id in Membership.plans {
+            let purchase = try await session.buyProduct(identifier: id)
+            XCTAssertEqual(purchase.productID, id)
+            await membership.refresh()
+            XCTAssertTrue(membership.premium, id)
+            await purchase.finish()
+            try session.disableAutoRenewForTransaction(identifier: UInt(purchase.id))
+            try await Task.sleep(for: .seconds(1))
+            try session.expireSubscription(productIdentifier: id)
+            // A expiração no StoreKitTest é propagada de forma assíncrona.
+            for _ in 0..<30 {
+                await membership.refresh()
+                if !membership.premium { break }
+                try await Task.sleep(for: .milliseconds(150))
+            }
+            let state = await purchase.subscriptionStatus?.state
+            XCTAssertFalse(membership.premium, "\(id) \(String(describing: state))")
+        }
+    }
+
     func testStoreKitLocalPurchase() async throws {
         let session = try SKTestSession(configurationFileNamed: "Leitura")
         session.resetToDefaultState()

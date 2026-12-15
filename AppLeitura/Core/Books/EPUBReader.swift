@@ -81,6 +81,8 @@ final class EPUBReader {
             } else {
                 let loaded = try await loadPublication(for: book)
                 try Task.checkCancellation()
+                await CoverCache.shared.prepare(for: book.id, from: loaded.publication)
+                try Task.checkCancellation()
                 try save([loaded.book] + index)
                 outcome = .added(loaded)
             }
@@ -89,11 +91,8 @@ final class EPUBReader {
             throw error
         }
 
-        switch outcome {
-        case .duplicate:
+        if case .duplicate = outcome {
             try await files.discardCopy(at: book.file)
-        case .added(let loaded):
-            await CoverCache.shared.prepare(for: book.id, from: loaded.publication)
         }
         return outcome
     }
@@ -154,6 +153,7 @@ final class EPUBReader {
 struct EPUBView: UIViewControllerRepresentable {
     let reading: Reading
     let preferences: EPUBPreferences
+    let pageTurn: Bool
     let onLocation: (Locator, Bool) -> Void
     @Binding var errorMessage: String?
 
@@ -163,15 +163,28 @@ struct EPUBView: UIViewControllerRepresentable {
         return coordinator
     }
 
-    func makeUIViewController(context: Context) -> EPUBNavigatorViewController {
+    func makeUIViewController(context: Context) -> PageTurnContainerViewController {
         reading.navigator.delegate = context.coordinator
-        return reading.navigator
+        let container = PageTurnContainerViewController(navigator: reading.navigator)
+        applyPageTurnSettings(to: container)
+        return container
     }
 
-    func updateUIViewController(_ controller: EPUBNavigatorViewController, context: Context) {
+    func updateUIViewController(_ controller: PageTurnContainerViewController, context: Context) {
+        applyPageTurnSettings(to: controller)
         guard context.coordinator.preferences != preferences else { return }
         context.coordinator.preferences = preferences
-        controller.submitPreferences(preferences)
+        controller.navigator.submitPreferences(preferences)
+    }
+
+    private func applyPageTurnSettings(to controller: PageTurnContainerViewController) {
+        controller.isPageTurnEnabled = pageTurn
+        controller.isScrollMode = preferences.scroll == true
+        controller.paperColor = switch preferences.theme {
+        case .dark: UIColor(red: 0.07, green: 0.07, blue: 0.07, alpha: 1)
+        case .sepia: UIColor(red: 0.98, green: 0.95, blue: 0.89, alpha: 1)
+        default: .systemBackground
+        }
     }
 
     final class Coordinator: EPUBNavigatorDelegate {

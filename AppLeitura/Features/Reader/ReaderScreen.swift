@@ -18,6 +18,7 @@ struct ReaderScreen: View {
     @State private var message: String?
     @State private var clock = ReadingClock()
     @State private var preferences = Appearance.current()
+    @State private var pageTurn = Appearance.pageTurnEnabled
     @State private var toc: [ReadiumShared.Link] = []
     @State private var editing: Passage?
     @State private var note = ""
@@ -32,7 +33,7 @@ struct ReaderScreen: View {
 
     var body: some View {
         NavigationStack {
-            EPUBView(reading: reading, preferences: preferences, onLocation: moved, errorMessage: $message)
+            EPUBView(reading: reading, preferences: preferences, pageTurn: pageTurn, onLocation: moved, errorMessage: $message)
                 .navigationTitle(reading.book.title)
                 .navigationBarTitleDisplayMode(.inline)
                 .simultaneousGesture(TapGesture().onEnded { tick(activity: true) })
@@ -184,6 +185,7 @@ struct ReaderScreen: View {
             row.locator = json
             row.reachedEnd = finished
             row.positionChanged = .now
+            if finished && row.status == Shelf.reading.status { row.assign(.finished) }
             try store.save()
             saved = marks.contains { $0.isBookmark(at: locator) }
             tick(activity: true)
@@ -232,6 +234,7 @@ struct ReaderScreen: View {
 
     private func afterPanel() {
         preferences = Appearance.current()
+        pageTurn = Appearance.pageTurnEnabled
         resume()
         let mark = pendingMark
         let link = pendingLink

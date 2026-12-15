@@ -9,7 +9,12 @@ struct Appearance: View {
     @AppStorage("lines") var lines = 1.5
     @AppStorage("margins") var margins = 1.0
     @AppStorage("scroll") var scroll = false
+    @AppStorage("pageTurn") var pageTurn = true
     @Environment(\.dismiss) private var dismiss
+
+    static var pageTurnEnabled: Bool {
+        UserDefaults.standard.object(forKey: "pageTurn") as? Bool ?? true
+    }
 
     static func current() -> EPUBPreferences {
         let d = UserDefaults.standard
@@ -42,9 +47,11 @@ struct Appearance: View {
                     Stepper("Entrelinhas: \(lines, specifier: "%.1f")", value: $lines, in: 1...2.5, step: 0.1)
                     Stepper("Margens: \(margins, specifier: "%.1f")", value: $margins, in: 0.5...2, step: 0.25)
                     Toggle("Rolagem vertical", isOn: $scroll)
+                    Toggle("Animação de virar página", isOn: $pageTurn)
+                        .disabled(scroll)
                 }.disabled(fixed)
                 Button("Restaurar padrão") {
-                    for key in ["fontSize", "theme", "family", "lines", "margins", "scroll"] {
+                    for key in ["fontSize", "theme", "family", "lines", "margins", "scroll", "pageTurn"] {
                         UserDefaults.standard.removeObject(forKey: key)
                     }
                 }
