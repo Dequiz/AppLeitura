@@ -52,7 +52,7 @@ struct HistoryView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(Membership.self) private var membership
     @State private var filterID: UUID?
-    @AppStorage("goalMinutes") private var goal = 20
+    private var goal: Int { store.profile.goal }
 
     var body: some View {
         let filtered = store.periods.filter { filterID == nil || $0.bookID == filterID }
@@ -65,7 +65,7 @@ struct HistoryView: View {
                     ProgressView(value: min(minutes / Double(goal), 1)) {
                         Text("\(Int(minutes)) de \(goal) minutos")
                     }
-                    Stepper("Meta diária: \(goal) min", value: $goal, in: 1...240)
+                    Stepper("Meta diária: \(goal) min", value: Binding(get: { goal }, set: { value in store.editProfile { $0.goal = value } }), in: 1...240)
                 } header: { Text("Hoje") } footer: {
                     Text("A contagem pausa em segundo plano e após dois minutos sem interação ou mudança de posição.")
                 }

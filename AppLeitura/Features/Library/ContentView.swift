@@ -3,9 +3,12 @@ import UniformTypeIdentifiers
 import ReadiumNavigator
 
 struct ContentView: View {
+    @Environment(CloudLibrary.self) private var cloud
     @Environment(Membership.self) private var membership
     @Environment(AdService.self) private var ads
-    @Environment(CloudLibrary.self) private var cloud
+    @State private var filter: Shelf = .all
+    @AppStorage("library.grid") private var grid = true
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var settings = false
     @State private var reader = EPUBReader()
     @State private var reading: Reading?
@@ -30,7 +33,7 @@ struct ContentView: View {
     }
 
     private var results: [Volume] {
-        let matches = recent.filter {
+        let matches = recent.filter { filter.includes($0) }.filter {
             query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) ||
             ($0.authors ?? []).contains { $0.localizedCaseInsensitiveContains(query) }
         }
@@ -38,32 +41,41 @@ struct ContentView: View {
     }
 
     var body: some View {
+        TabView {
+            library.tabItem { Label("Biblioteca", systemImage: "books.vertical") }
+            ClubView(store: store).tabItem { Label("Clubes", systemImage: "person.3.fill") }
+            ProfileView(store: store).tabItem { Label("Perfil", systemImage: "person.crop.circle") }
+        }
+        .tint(.accentColor)
+    }
+
+    private var library: some View {
         NavigationStack {
             List {
-                if query.isEmpty, let last = recent.first(where: { $0.opened != nil && $0.status == "Lendo" }) {
-                    Section("Continuar lendo") {
-                        Button { open(last.book) } label: {
-                            VStack(alignment: .leading) {
-                                Text(last.title).font(.headline)
-                                ProgressView(value: last.progress)
-                                Text(last.progress, format: .percent.precision(.fractionLength(0))).font(.caption)
-                            }
-                        }
-                    }
+                if query.isEmpty && filter == .all {
+                    continuing
                 }
                 libraryRows(results)
                 ForEach(store.volumes.filter(\.pendingRemoval)) { row in
                     Button("Concluir exclusão de “\(row.title)”") { remove(row) }
                 }
             }
+            .listStyle(.plain)
             .searchable(text: $query, prompt: "Título ou autor")
             .toolbar {
-                Button("Ajustes", systemImage: "gearshape") { settings = true }
-                Button("Histórico", systemImage: "chart.bar") { showHistory = true }
-                Menu("Ordenar", systemImage: "arrow.up.arrow.down") {
-                    Picker("Ordem", selection: $alphabetical) {
-                        Text("Recentes").tag(false)
-                        Text("Título").tag(true)
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Importar EPUB", systemImage: "plus") { choosingFile = true }
+                }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button("Ajustes", systemImage: "gearshape") { settings = true }
+                    Button("Histórico", systemImage: "chart.bar") { showHistory = true }
+                    Menu("Ordenar", systemImage: "arrow.up.arrow.down") {
+                        Button(grid ? "Mostrar lista" : "Mostrar grade",
+                               systemImage: grid ? "list.bullet" : "square.grid.2x2") { grid.toggle() }
+                        Picker("Ordem", selection: $alphabetical) {
+                            Text("Recentes").tag(false)
+                            Text("Título").tag(true)
+                        }
                     }
                 }
             }
@@ -78,7 +90,14 @@ struct ContentView: View {
                 Text("“\(row.title)”, seu progresso, marcações e histórico serão removidos deste dispositivo. O original em Arquivos será preservado.")
             }
             .navigationTitle("Biblioteca")
-            .disabled(loading || cloud.busy)
+            .disabled(loading)
+            .overlay(alignment: .bottom) {
+                if (cloud.busy || cloud.checking) && !loading {
+                    BookLoading(cloud.checking ? "Conectando ao iCloud…" : "Sincronizando…", size: 32)
+                        .padding(10).background(.regularMaterial, in: Capsule())
+                        .padding(.bottom, 12).allowsHitTesting(false)
+                }
+            }
             .safeAreaInset(edge: .bottom) { advertisement }
             .task(id: membership.checked && !membership.premium) {
                 await ads.prepare(membership: membership)
@@ -86,7 +105,7 @@ struct ContentView: View {
             .overlay {
                 if loading {
                     VStack(spacing: 12) {
-                        ProgressView(importTask == nil ? "Abrindo livro…" : importStatus)
+                        BookLoading(importTask == nil ? "Abrindo livro…" : importStatus, size: 56)
                         if let importTask {
                             Button("Cancelar") { importTask.cancel() }
                         }
@@ -117,44 +136,96 @@ struct ContentView: View {
         }
     }
 
-    @ViewBuilder
-    private func libraryRows(_ books: [Volume]) -> some View {
-        Button("Importar EPUB", systemImage: "square.and.arrow.down") { choosingFile = true }
+    private func refresh(_ row: Volume) -> UUID? {
+        refreshedCover?.id == row.id ? refreshedCover?.version : nil
+    }
+
+    @ViewBuilder private var continuing: some View {
+        let books = Shelf.continuing(recent)
+        if !books.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Continuar lendo").font(Brand.title).accessibilityAddTraits(.isHeader)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 12) {
+                        ForEach(books) { row in
+                            Button { open(row.book) } label: {
+                                BookRow(row: row, refresh: refresh(row))
+                                    .padding(12).frame(width: typeSize.isAccessibilitySize ? 315 : 280)
+                                    .background(Color.accentColor.opacity(0.11), in: RoundedRectangle(cornerRadius: 18))
+                            }.buttonStyle(.plain).contextMenu { actions(row) }
+                        }
+                    }
+                }
+            }.listRowSeparator(.hidden)
+        }
+    }
+
+    @ViewBuilder private func libraryRows(_ books: [Volume]) -> some View {
+        if !recent.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Minha biblioteca · \(books.count)").font(Brand.title)
+                    .accessibilityAddTraits(.isHeader)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(Shelf.allCases) { shelf in
+                            Button {
+                                filter = shelf
+                            } label: {
+                                Text(shelf.rawValue).font(.subheadline.weight(.medium))
+                                    .padding(.horizontal, 14).padding(.vertical, 9)
+                                    .foregroundStyle(filter == shelf ? Color.white : Color.primary)
+                                    .background(filter == shelf ? Brand.ink : Color.secondary.opacity(0.12), in: Capsule())
+                            }.buttonStyle(.plain)
+                                .accessibilityAddTraits(filter == shelf ? .isSelected : [])
+                        }
+                    }
+                }
+            }.listRowSeparator(.hidden)
+        }
         if books.isEmpty && !query.isEmpty {
             ContentUnavailableView.search(text: query)
+        } else if books.isEmpty && !recent.isEmpty {
+            ContentUnavailableView("Nenhum livro nesta categoria", systemImage: "books.vertical",
+                description: Text("Mantenha um livro pressionado para alterar sua categoria."))
         } else if books.isEmpty {
             ContentUnavailableView("Sua biblioteca está vazia", systemImage: "books.vertical",
                 description: Text("Importe um EPUB sem DRM ou abra o exemplo para testar o leitor."))
-                .listRowBackground(Color.clear)
-        }
-        ForEach(books) { row in
-            let book = row.book
-            Button {
-                open(book)
-            } label: {
-                BookRow(book: book, status: row.status, refresh: refreshedCover?.id == book.id ? refreshedCover?.version : nil)
+            Button("Importar EPUB", systemImage: "square.and.arrow.down") { choosingFile = true }
+            if store.volumes.isEmpty, let sample = Bundle.main.url(forResource: "Exemplo", withExtension: "epub") {
+                Button("Abrir livro de exemplo", systemImage: "book") { importBooks([sample]) }
             }
-            .buttonStyle(.plain)
-            .accessibilityHint("Toque para ler. Mantenha pressionado para alterar o estado de leitura.")
-            .swipeActions {
-                Button("Excluir", role: .destructive) { deleting = row }
-            }
-            .contextMenu {
-                ForEach(["Quero ler", "Lendo", "Finalizado"], id: \.self) { state in
-                    Button {
-                        row.status = state
-                        row.statusChanged = .now
-                        do { try store.save() } catch { errorMessage = error.localizedDescription }
-                    } label: {
-                        Label(state, systemImage: row.status == state ? "checkmark.circle.fill" : "circle")
-                    }
+        } else if grid && !typeSize.isAccessibilitySize {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 135, maximum: 205), spacing: 20)],
+                      alignment: .leading, spacing: 22) {
+                ForEach(books) { row in
+                    Button { open(row.book) } label: {
+                        BookTile(row: row, refresh: refresh(row))
+                    }.buttonStyle(.plain)
+                        .contextMenu { actions(row) }
+                        .accessibilityHint("Mantenha pressionado para mudar de categoria.")
                 }
-                Button("Excluir", role: .destructive) { deleting = row }
+            }.listRowSeparator(.hidden)
+        } else {
+            ForEach(books) { row in
+                Button { open(row.book) } label: {
+                    BookRow(row: row, refresh: refresh(row))
+                }.buttonStyle(.plain)
+                    .swipeActions { Button("Excluir", role: .destructive) { deleting = row } }
+                    .contextMenu { actions(row) }
             }
         }
-        if store.volumes.isEmpty, let sample = Bundle.main.url(forResource: "Exemplo", withExtension: "epub") {
-            Button("Abrir livro de exemplo", systemImage: "book") { importBooks([sample]) }
+    }
+
+    @ViewBuilder private func actions(_ row: Volume) -> some View {
+        ForEach(Shelf.allCases.filter { $0 != .all }) { shelf in
+            Button {
+                row.assign(shelf)
+                do { try store.save() } catch { errorMessage = error.localizedDescription }
+            } label: {
+                Label(shelf.status, systemImage: row.shelf == shelf ? "checkmark.circle.fill" : "circle")
+            }
         }
+        Button("Excluir", role: .destructive) { deleting = row }
     }
 
     @ViewBuilder private var advertisement: some View {
@@ -167,13 +238,15 @@ struct ContentView: View {
     }
 
     private func importBooks(_ urls: [URL]) {
-        guard !loading, !urls.isEmpty else { return }
+        guard !loading, !store.importing, !urls.isEmpty else { return }
+        store.importing = true
         loading = true
         importStatus = "Importando…"
         importTask = Task {
             defer {
                 loading = false
                 importTask = nil
+                store.importing = false
             }
             var result = ImportReport()
             for (offset, url) in urls.enumerated() {
@@ -231,7 +304,7 @@ struct ContentView: View {
         guard let row = store.volume(session.id), !row.pendingRemoval,
               !store.activeReaders.contains(row.id) else { throw LibraryError.changedIndex }
         row.opened = .now
-        if row.status == "Quero ler" { row.status = "Lendo"; row.statusChanged = .now }
+        if row.shelf == .wishlist || row.shelf == .unread { row.assign(.reading) }
         try store.save()
         store.activeReaders.insert(session.id)
         reading = session
