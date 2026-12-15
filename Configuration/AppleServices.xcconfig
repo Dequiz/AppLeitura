@@ -1,0 +1,3 @@
+// Usar com um App ID e perfil que incluam Sign in with Apple e CloudKit.
+CODE_SIGN_ENTITLEMENTS = AppLeitura/AppLeitura.entitlements
+LEITURA_CLOUD_CONTAINER = iCloud.readingApp

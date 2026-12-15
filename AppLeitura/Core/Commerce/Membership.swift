@@ -30,8 +30,16 @@ import StoreKit
         var active = false
         for await result in Transaction.currentEntitlements {
             guard case .verified(let transaction) = result else { continue }
-            if Self.grantsAccess(transaction.productID, revoked: transaction.revocationDate,
-                                 upgraded: transaction.isUpgraded) { active = true }
+            guard Self.grantsAccess(transaction.productID, revoked: transaction.revocationDate,
+                                    upgraded: transaction.isUpgraded) else { continue }
+            if let status = await transaction.subscriptionStatus,
+               case .verified(let latest) = status.transaction,
+               latest.originalID == transaction.originalID {
+                guard status.state == .subscribed || status.state == .inGracePeriod else { continue }
+            } else if let expiration = transaction.expirationDate, expiration <= .now {
+                continue
+            }
+            active = true
         }
         premium = active
         checked = true

@@ -4,10 +4,16 @@
 <dict>
 	<key>BannerIdentifier</key>
 	<string>$(ADMOB_BANNER_ID)</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>pt-BR</string>
+	</array>
 	<key>CloudContainer</key>
 	<string>$(LEITURA_CLOUD_CONTAINER)</string>
 	<key>GADApplicationIdentifier</key>
 	<string>$(ADMOB_APP_ID)</string>
+	<key>TermsURL</key>
+	<string>$(LEITURA_TERMS_URL)</string>
 	<key>PrivacyURL</key>
 	<string>$(LEITURA_PRIVACY_URL)</string>
 	<key>SKAdNetworkItems</key>

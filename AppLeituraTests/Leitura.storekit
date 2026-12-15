@@ -1,76 +1,142 @@
 {
-  "identifier": "61c2969a-63ce-4e70-a37e-df634b695dec",
-  "nonRenewingSubscriptions": [],
-  "products": [],
-  "settings": {
-    "_failTransactionsEnabled": false,
-    "_locale": "pt_BR",
-    "_storefront": "BRA",
-    "_storeKitErrors": []
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
   },
-  "subscriptionGroups": [
+  "identifier" : "61c2969a-63ce-4e70-a37e-df634b695dec",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+
+  ],
+  "settings" : {
+    "_askToBuyEnabled" : false,
+    "_billingGracePeriodEnabled" : false,
+    "_billingIssuesEnabled" : false,
+    "_disableDialogs" : false,
+    "_failTransactionsEnabled" : false,
+    "_locale" : "pt_BR",
+    "_renewalBillingIssuesEnabled" : false,
+    "_storefront" : "BRA",
+    "_storeKitErrors" : [
+
+    ],
+    "_timeRate" : 0
+  },
+  "subscriptionBundleGroups" : [
+
+  ],
+  "subscriptionGroups" : [
     {
-      "id": "12345678",
-      "localizations": [],
-      "name": "Leitura Plus",
-      "subscriptions": [
+      "id" : "12345678",
+      "localizations" : [
+
+      ],
+      "name" : "Leitura Plus",
+      "subscriptions" : [
         {
-          "adHocOffers": [],
-          "codeOffers": [],
-          "displayPrice": "9.90",
-          "familyShareable": false,
-          "groupNumber": 1,
-          "internalID": "12233456",
-          "introductoryOffer": null,
-          "localizations": [
+          "adHocOffers" : [
+
+          ],
+          "billingPlans" : [
             {
-              "description": "Estatísticas avançadas e leitura sem anúncios",
-              "displayName": "Leitura Plus Mensal",
-              "locale": "pt_BR"
-            },
-            {
-              "locale": "en_US",
-              "description": "Reading statistics and no ads",
-              "displayName": "Leitura Plus monthly"
+              "billingPlanType" : "BILLED_UPFRONT",
+              "commitmentDisplayPrice" : "9.90",
+              "displayPrice" : "9.90",
+              "internalID" : "FDC08FA6",
+              "isEnabled" : true
             }
           ],
-          "productID": "leitura.plus.monthly",
-          "recurringSubscriptionPeriod": "P1M",
-          "referenceName": "Mensal",
-          "subscriptionGroupID": "12345678",
-          "type": "RecurringSubscription"
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "9.90",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "12233456",
+          "introductoryOffers" : [
+
+          ],
+          "localizations" : [
+            {
+              "description" : "Estatísticas avançadas e leitura sem anúncios",
+              "displayName" : "Leitura Plus Mensal",
+              "locale" : "pt_BR"
+            },
+            {
+              "description" : "Reading statistics and no ads",
+              "displayName" : "Leitura Plus monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "leitura.plus.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Mensal",
+          "subscriptionGroupID" : "12345678",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
         },
         {
-          "adHocOffers": [],
-          "codeOffers": [],
-          "displayPrice": "79.90",
-          "familyShareable": false,
-          "groupNumber": 1,
-          "internalID": "12233457",
-          "introductoryOffer": null,
-          "localizations": [
+          "adHocOffers" : [
+
+          ],
+          "billingPlans" : [
             {
-              "description": "Estatísticas avançadas e leitura sem anúncios",
-              "displayName": "Leitura Plus Anual",
-              "locale": "pt_BR"
-            },
-            {
-              "locale": "en_US",
-              "description": "Reading statistics and no ads",
-              "displayName": "Leitura Plus yearly"
+              "billingPlanType" : "BILLED_UPFRONT",
+              "commitmentDisplayPrice" : "79.90",
+              "displayPrice" : "79.90",
+              "internalID" : "BB77F6DB",
+              "isEnabled" : true
             }
           ],
-          "productID": "leitura.plus.yearly",
-          "recurringSubscriptionPeriod": "P1Y",
-          "referenceName": "Anual",
-          "subscriptionGroupID": "12345678",
-          "type": "RecurringSubscription"
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "79.90",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "12233457",
+          "introductoryOffers" : [
+
+          ],
+          "localizations" : [
+            {
+              "description" : "Estatísticas avançadas e leitura sem anúncios",
+              "displayName" : "Leitura Plus Anual",
+              "locale" : "pt_BR"
+            },
+            {
+              "description" : "Reading statistics and no ads",
+              "displayName" : "Leitura Plus yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "leitura.plus.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Anual",
+          "subscriptionGroupID" : "12345678",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
         }
       ]
     }
   ],
-  "version": {
-    "major": 3,
-    "minor": 0
+  "subscriptionSuiteGroups" : [
+
+  ],
+  "version" : {
+    "major" : 6,
+    "minor" : 3
   }
 }
